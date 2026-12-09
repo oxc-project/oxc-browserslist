@@ -1,10 +1,10 @@
-#[cfg(any(not(target_arch = "wasm32"), feature = "wasm_bindgen"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "emscripten", feature = "wasm_bindgen"))]
 use super::Distrib;
 use super::QueryResult;
 use crate::error::Error;
 
 pub(super) fn current_node() -> QueryResult {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", not(target_os = "emscripten")))]
     {
         #[cfg(feature = "wasm_bindgen")]
         {
@@ -25,7 +25,7 @@ pub(super) fn current_node() -> QueryResult {
         Err(Error::UnsupportedCurrentNode)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(any(not(target_arch = "wasm32"), target_os = "emscripten"))]
     {
         use std::{process::Command, sync::OnceLock};
 
