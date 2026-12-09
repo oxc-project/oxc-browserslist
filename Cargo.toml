@@ -68,7 +68,7 @@ rustc-hash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 
-[target.'cfg(all(not(target_arch = "wasm32"), any(unix, windows)))'.dependencies]
+[target.'cfg(all(any(not(target_arch = "wasm32"), target_os = "emscripten"), any(unix, windows)))'.dependencies]
 libc = { workspace = true }
 
 [dev-dependencies]
@@ -77,7 +77,7 @@ pico-args = { workspace = true }
 proptest = { workspace = true }
 test-case = { workspace = true }
 
-[target.'cfg(target_arch = "wasm32")'.dependencies]
+[target.'cfg(all(target_arch = "wasm32", not(target_os = "emscripten")))'.dependencies]
 js-sys = "0.3"
 wasm-bindgen = { version = "0.2", optional = true }
 serde-wasm-bindgen = { version = "0.6", optional = true }

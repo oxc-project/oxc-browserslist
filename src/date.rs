@@ -44,13 +44,13 @@ pub fn date_to_unix_timestamp(year: i32, month: u32, day: u32) -> Option<i64> {
 /// Get current unix timestamp.
 pub fn now_unix_timestamp() -> i64 {
     std::cfg_select! {
-        not(target_arch = "wasm32") => {
+        any(not(target_arch = "wasm32"), target_os = "emscripten") => {
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs().cast_signed())
                 .unwrap_or(0)
         }
-        target_arch = "wasm32" => {
+        all(target_arch = "wasm32", not(target_os = "emscripten")) => {
             (js_sys::Date::now() / 1000.0) as i64
         }
     }
@@ -83,10 +83,10 @@ pub(crate) fn unix_timestamp_to_date(timestamp: i64) -> CivilDate {
 /// Add months to a timestamp using JavaScript's local-time `Date.setMonth` semantics.
 pub(crate) fn add_months_local(timestamp: i64, offset: i32) -> Option<i64> {
     std::cfg_select! {
-        all(not(miri), not(target_arch = "wasm32"), any(unix, windows)) => {
+        all(not(miri), any(not(target_arch = "wasm32"), target_os = "emscripten"), any(unix, windows)) => {
             add_months_local_native(timestamp, offset)
         }
-        target_arch = "wasm32" => {
+        all(target_arch = "wasm32", not(target_os = "emscripten")) => {
             let date = js_sys::Date::new_0();
             date.set_time(timestamp as f64 * 1000.0);
             let months = i64::from(date.get_full_year()) * 12
@@ -108,7 +108,11 @@ pub(crate) fn add_months_local(timestamp: i64, offset: i32) -> Option<i64> {
     }
 }
 
-#[cfg(all(not(miri), not(target_arch = "wasm32"), any(unix, windows)))]
+#[cfg(all(
+    not(miri),
+    any(not(target_arch = "wasm32"), target_os = "emscripten"),
+    any(unix, windows)
+))]
 #[expect(unsafe_code, reason = "the C runtime provides the system's local calendar date")]
 fn add_months_local_native(timestamp: i64, offset: i32) -> Option<i64> {
     if std::mem::size_of::<libc::time_t>() == 4
@@ -135,19 +139,23 @@ fn add_months_local_native(timestamp: i64, offset: i32) -> Option<i64> {
     mktime_or_fallback(timestamp, offset, shifted)
 }
 
-#[cfg(all(not(miri), not(target_arch = "wasm32"), any(unix, windows)))]
+#[cfg(all(
+    not(miri),
+    any(not(target_arch = "wasm32"), target_os = "emscripten"),
+    any(unix, windows)
+))]
 fn mktime_or_fallback(timestamp: i64, offset: i32, shifted: i64) -> Option<i64> {
     if shifted == -1 { add_months_utc(timestamp, offset) } else { Some(shifted) }
 }
 
-#[cfg(any(test, not(target_arch = "wasm32")))]
+#[cfg(any(test, not(target_arch = "wasm32"), target_os = "emscripten"))]
 fn add_months_utc(timestamp: i64, offset: i32) -> Option<i64> {
     let (year, month, day) = add_months(unix_timestamp_to_date(timestamp), i64::from(offset));
     date_to_unix_timestamp(i32::try_from(year).ok()?, month, day)
 }
 
 /// Add months using JavaScript `Date.prototype.setMonth` overflow semantics.
-#[cfg(any(test, not(target_arch = "wasm32")))]
+#[cfg(any(test, not(target_arch = "wasm32"), target_os = "emscripten"))]
 fn add_months((year, month, mut day): CivilDate, offset: i64) -> CivilDate {
     let months = year * 12 + i64::from(month) - 1 + offset;
     let mut year = months.div_euclid(12);
@@ -163,7 +171,7 @@ fn add_months((year, month, mut day): CivilDate, offset: i64) -> CivilDate {
     (year, month, day)
 }
 
-#[cfg(any(test, not(target_arch = "wasm32")))]
+#[cfg(any(test, not(target_arch = "wasm32"), target_os = "emscripten"))]
 fn days_in_month(year: i64, month: u32) -> u32 {
     match month {
         4 | 6 | 9 | 11 => 30,
@@ -207,7 +215,11 @@ mod tests {
         let timestamp = date_to_unix_timestamp(2040, 1, 1).unwrap();
         assert_eq!(add_months_utc(timestamp, -30), date_to_unix_timestamp(2037, 7, 1));
 
-        #[cfg(all(not(miri), not(target_arch = "wasm32"), any(unix, windows)))]
+        #[cfg(all(
+            not(miri),
+            any(not(target_arch = "wasm32"), target_os = "emscripten"),
+            any(unix, windows)
+        ))]
         {
             let timestamp = date_to_unix_timestamp(2035, 8, 1).unwrap();
             assert_eq!(mktime_or_fallback(timestamp, 30, -1), date_to_unix_timestamp(2038, 2, 1));
