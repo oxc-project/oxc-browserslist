@@ -32,7 +32,7 @@ multiple_crate_versions = "allow"
 
 [workspace.dependencies]
 anyhow = "1"
-criterion2 = { version = "3", default-features = false }
+criterion2 = { version = "3.1.0", default-features = false }
 miniz_oxide = "0.9"
 libc = "0.2"
 indexmap = "2"
