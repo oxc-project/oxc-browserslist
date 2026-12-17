@@ -85,7 +85,6 @@ serde-wasm-bindgen = { version = "0.6", optional = true }
 [features]
 default = []
 wasm_bindgen = ["serde-wasm-bindgen", "wasm-bindgen"]
-codspeed = ["criterion2/codspeed"]
 
 [profile.release]
 opt-level = 3
