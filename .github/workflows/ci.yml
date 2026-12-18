@@ -83,5 +83,6 @@ jobs:
           save-cache: ${{ github.ref_name == 'main' }}
       - name: Check
         run: |
-          rustup target add wasm32-unknown-unknown
+          rustup target add wasm32-unknown-unknown wasm32-unknown-emscripten
           cargo check --target wasm32-unknown-unknown --features wasm_bindgen
+          cargo check --target wasm32-unknown-emscripten --features wasm_bindgen

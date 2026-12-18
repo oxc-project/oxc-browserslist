@@ -57,7 +57,7 @@ pub use opts::Opts;
 use parser::parse_browserslist_query;
 pub use queries::Distrib;
 pub use semver::Version;
-#[cfg(all(feature = "wasm_bindgen", target_arch = "wasm32"))]
+#[cfg(all(feature = "wasm_bindgen", target_arch = "wasm32", not(target_os = "emscripten")))]
 pub use wasm::browserslist;
 
 mod data;
@@ -68,7 +68,7 @@ mod opts;
 mod parser;
 mod queries;
 mod semver;
-#[cfg(all(feature = "wasm_bindgen", target_arch = "wasm32"))]
+#[cfg(all(feature = "wasm_bindgen", target_arch = "wasm32", not(target_os = "emscripten")))]
 mod wasm;
 
 /// Resolve browserslist queries.
