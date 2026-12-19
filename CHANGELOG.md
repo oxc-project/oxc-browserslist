@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
-- *(benchmark)* count instructions with Seabed ([#924](https://github.com/oxc-project/oxc-browserslist/pull/924))
+- _(benchmark)_ count instructions with Seabed ([#924](https://github.com/oxc-project/oxc-browserslist/pull/924))
 - Update rust crates ([#923](https://github.com/oxc-project/oxc-browserslist/pull/923))
 - Update rust crates ([#907](https://github.com/oxc-project/oxc-browserslist/pull/907))
 - Update browserslist ([#895](https://github.com/oxc-project/oxc-browserslist/pull/895))
