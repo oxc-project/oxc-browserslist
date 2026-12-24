@@ -1,0 +1,61 @@
+name: Size
+
+permissions: {}
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - "src/**"
+      - "examples/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/size.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "examples/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/size.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  size:
+    name: Size
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # Authenticates the Seabed upload.
+    steps:
+      - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
+
+      - uses: oxc-project/setup-rust@3d6fb132fbe7cdcb66bf8ec193911c2945369d12 # v1.0.17
+        with:
+          cache-key: size
+          save-cache: ${{ github.ref_name == 'main' }}
+
+      # Only the crate ships, so measure what it adds to a binary: the `inspect` example, a static musl
+      # release build (fat LTO, stripped), is how binary size changes are measured in PRs and the README.
+      - name: Build inspect
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --release --example inspect --target x86_64-unknown-linux-musl
+
+      - name: Measure with Seabed
+        uses: oxc-project/seabed/actions/size@e5cf7b2bdb10e717f4cffdea0cbfbd07fd138fa8
+        with:
+          files: |
+            inspect-x86_64-unknown-linux-musl=target/x86_64-unknown-linux-musl/release/examples/inspect
