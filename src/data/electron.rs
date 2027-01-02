@@ -48,20 +48,31 @@ impl ElectronVersion {
     }
 
     pub fn parse(major: &str, minor: &str) -> Result<Self, std::num::ParseIntError> {
-        Ok(Self { major: parse_major(major)?, minor: minor.parse()? })
-    }
-}
-
-/// Parse a major version, saturating one too large for `u16`: it is newer than every
-/// Electron version, so it still compares correctly and never equals a known version.
-fn parse_major(n: &str) -> Result<u16, std::num::ParseIntError> {
-    match n.parse::<u16>() {
-        Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Ok(u16::MAX),
-        result => result,
+        let major = major.parse()?;
+        let minor = minor.parse()?;
+        Ok(Self { major, minor })
     }
 }
 
 pub fn parse_version(version: &str) -> Result<ElectronVersion, Error> {
+    let (major, minor) = split_version(version)?;
+    ElectronVersion::parse(major, minor).map_err(|_| err(version))
+}
+
+/// Parse the bound of a comparison (`electron >= 30`), which needn't be a known version.
+///
+/// Like browserslist, accept a major-only version as `major.0`. A major too large for `u16` is
+/// newer than every Electron version, so saturate it. The query parser only passes digits and
+/// dots, starting with a digit, so parsing the major can't fail in another way.
+pub fn parse_bound(version: &str) -> Result<ElectronVersion, Error> {
+    let (major, minor) =
+        if version.contains('.') { split_version(version)? } else { (version, "0") };
+    let minor = minor.parse().map_err(|_| err(version))?;
+    Ok(ElectronVersion::new(major.parse().unwrap_or(u16::MAX), minor))
+}
+
+/// Split `major.minor` or `major.minor.patch` into major and minor.
+fn split_version(version: &str) -> Result<(&str, &str), Error> {
     let mut split = version.split('.');
 
     let Some(first) = split.next() else {
@@ -76,7 +87,7 @@ pub fn parse_version(version: &str) -> Result<ElectronVersion, Error> {
         return Err(err(version));
     }
 
-    ElectronVersion::parse(first, second).map_err(|_| err(version))
+    Ok((first, second))
 }
 
 fn check_number(n: &str) -> bool {
