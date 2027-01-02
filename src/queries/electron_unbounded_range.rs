@@ -8,9 +8,11 @@ use crate::{
 
 pub(super) fn electron_unbounded_range(comparator: Comparator, version: &str) -> QueryResult {
     // Like browserslist, accept a major-only version (`electron >= 30`) as `30.0`.
-    let version = match version.parse() {
-        Ok(major) => ElectronVersion::new(major, 0),
-        Err(_) => parse_version(version)?,
+    // A major too large for `u16` is newer than every Electron version, so saturate it.
+    let version = if version.bytes().all(|b| b.is_ascii_digit()) {
+        ElectronVersion::new(version.parse().unwrap_or(u16::MAX), 0)
+    } else {
+        parse_version(version)?
     };
 
     let distribs = electron_versions()
