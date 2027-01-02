@@ -20,7 +20,6 @@ use test_case::test_case;
 #[test_case("electron < 65536.0"; "major and minor version above u16 less than")]
 #[test_case("electron >= 65536.0"; "major and minor version above u16 greater than or equal")]
 #[test_case("electron < 65536.0."; "major and minor version above u16 with trailing dot")]
-#[test_case("electron < 30.65536"; "minor version above u16 less than")]
 #[test_case("electron >= 30."; "trailing dot")]
 #[test_case("electron < 65536."; "trailing dot above u16")]
 #[test_case("electron >= 30.5."; "trailing dot after minor version")]
@@ -42,6 +41,10 @@ fn valid(query: &str) {
 #[test_case(
     "electron >= 1.1.1.1", Error::UnknownElectronVersion(String::from("1.1.1.1"));
     "malformed version 2"
+)]
+#[test_case(
+    "electron < 1.65536", Error::UnknownElectronVersion(String::from("1.65536"));
+    "minor version above u16"
 )]
 fn invalid(query: &str, error: Error) {
     assert_eq!(should_failed(query, &Opts::default()), error);

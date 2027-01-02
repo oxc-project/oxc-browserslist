@@ -15,6 +15,9 @@ pub(super) fn electron_unbounded_range(comparator: Comparator, version: &str) ->
         parse_version(version)?
     };
 
+    // Deliberately unlike browserslist, which compares these bounds with `parseFloat`: that reads
+    // `37.10` as `37.1`, so `electron > 37.10` would include 37.10 itself. browserslist 4.28.6
+    // fixed the same problem for `electron X - Y`.
     let mut previous = None;
     let distribs = electron_versions()
         .iter()
