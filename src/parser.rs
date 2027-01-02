@@ -641,7 +641,15 @@ impl<'a> Parser<'a> {
         if !self.match_keyword(b"electron") {
             return None;
         }
-        self.parse_version_range().map(QueryAtom::Electron)
+        let range = self.parse_version_range()?;
+        // Like browserslist, ignore a trailing dot in comparisons (`electron >= 30.`).
+        if matches!(range, VersionRange::Unbounded(..))
+            && self.bytes.get(self.pos) == Some(&b'.')
+            && matches!(self.bytes.get(self.pos + 1), None | Some(b' ' | b'\t' | b','))
+        {
+            self.pos += 1;
+        }
+        Some(QueryAtom::Electron(range))
     }
 
     fn parse_node(&mut self) -> Option<QueryAtom<'a>> {

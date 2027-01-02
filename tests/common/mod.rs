@@ -27,7 +27,13 @@ pub fn run_compare(query: &str, opts: &Opts, cwd: Option<&Path>) {
     if let Some(cwd) = cwd {
         command.current_dir(cwd);
     }
-    let output = String::from_utf8(command.output().unwrap().stdout).unwrap();
+    let output = command.output().unwrap();
+    assert!(
+        output.status.success(),
+        "browserslist failed for `{query}`: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let output = String::from_utf8(output.stdout).unwrap();
     let expected = output
         .lines()
         .filter(|line| !line.is_empty())
