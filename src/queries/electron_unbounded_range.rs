@@ -15,10 +15,14 @@ pub(super) fn electron_unbounded_range(comparator: Comparator, version: &str) ->
         parse_version(version)?
     };
 
+    let mut previous = None;
     let distribs = electron_versions()
         .iter()
         .filter(|&&packed| comparator.compare(unpack_version(packed), version))
-        .map(|&packed| Distrib::new("chrome", unpack_chromium(packed)))
+        .map(|&packed| unpack_chromium(packed))
+        // Consecutive Electron versions often share a Chromium version: keep one of each.
+        .filter(|&chromium| previous.replace(chromium) != Some(chromium))
+        .map(|chromium| Distrib::new("chrome", chromium))
         .collect();
     Ok(distribs)
 }
