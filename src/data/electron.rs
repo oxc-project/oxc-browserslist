@@ -48,9 +48,16 @@ impl ElectronVersion {
     }
 
     pub fn parse(major: &str, minor: &str) -> Result<Self, std::num::ParseIntError> {
-        let major = major.parse()?;
-        let minor = minor.parse()?;
-        Ok(Self { major, minor })
+        Ok(Self { major: parse_component(major)?, minor: parse_component(minor)? })
+    }
+}
+
+/// Parse a version component, saturating one too large for `u16`: it is newer than every
+/// Electron version, so it still compares correctly and never equals a known version.
+fn parse_component(n: &str) -> Result<u16, std::num::ParseIntError> {
+    match n.parse::<u16>() {
+        Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Ok(u16::MAX),
+        result => result,
     }
 }
 
